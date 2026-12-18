@@ -9,32 +9,7 @@ spec:
     spec:
       containers:
         - name: app
-          image: python:3.13-alpine
-          env: [{ name: PGPASSWORD, valueFrom: { secretKeyRef: { name: db, key: password } } }]
-          readinessProbe: { tcpSocket: { port: 80 } }
-          command: [sh, -c]
-          args:
-            - |
-              pip install -q "psycopg[binary]"
-              exec python -u - <<'EOF'
-              import socket, psycopg
-              from http.server import BaseHTTPRequestHandler, HTTPServer
-
-              class Page(BaseHTTPRequestHandler):
-                  def do_GET(self):
-                      if self.path != "/":
-                          return self.send_error(404)
-                      nom = socket.gethostname()
-                      with psycopg.connect("host=db user=postgres") as base:
-                          base.execute("CREATE TABLE IF NOT EXISTS visites (pod text)")
-                          base.execute("INSERT INTO visites VALUES (%s)", [nom])
-                          total = base.execute("SELECT count(*) FROM visites").fetchone()[0]
-                      self.send_response(200)
-                      self.end_headers()
-                      self.wfile.write(f"Server name: {nom}\nVisites en base: {total}\n".encode())
-
-              HTTPServer(("", 80), Page).serve_forever()
-              EOF
+          image: nginxdemos/hello:plain-text
 ---
 apiVersion: v1
 kind: Service
@@ -55,11 +30,4 @@ spec:
       containers:
         - name: db
           image: postgres:17-alpine
-          env: [{ name: POSTGRES_PASSWORD, valueFrom: { secretKeyRef: { name: db, key: password } } }]
----
-apiVersion: v1
-kind: Service
-metadata: { name: db }
-spec:
-  selector: { app: db }
-  ports: [{ port: 5432 }]
+          env: [{ name: POSTGRES_PASSWORD, value: exemple }]
